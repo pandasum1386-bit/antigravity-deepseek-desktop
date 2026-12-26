@@ -155,7 +155,8 @@ class AntigravityClient:
         if self.config.api_key.strip():
             headers["Authorization"] = f"Bearer {self.config.api_key.strip()}"
 
-        sys_prompt = f"{self.config.system_prompt}\nWorkspace: {self.config.workspace_dir or '.'}"
+        rules_block = f"\n\n[User Custom Rules]\n{self.config.agent_rules.strip()}" if self.config.agent_rules.strip() else ""
+        sys_prompt = f"{self.config.system_prompt}\nWorkspace: {self.config.workspace_dir or '.'}{rules_block}"
         messages: List[Dict[str, Any]] = [{"role": "system", "content": sys_prompt}]
         for turn in history[-self.config.max_history_turns :]:
             messages.append({"role": turn["role"], "content": turn["content"]})

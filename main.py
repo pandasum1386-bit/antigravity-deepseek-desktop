@@ -1,4 +1,4 @@
-"""Entry point for Antigravity Desktop (DeepSeek / Ollama / Multi-API)."""
+"""Entry point for NONGRAVITY Desktop (DeepSeek / Ollama / Multi-API)."""
 
 from __future__ import annotations
 
@@ -21,13 +21,13 @@ def main() -> int:
         try:
             import ctypes
 
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Antigravity.DeepSeek.Desktop.1")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("NONGRAVITY.Desktop.1")
         except Exception:
             pass
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Antigravity")
-    app.setOrganizationName("AntigravityDesktop")
+    app.setApplicationName("NONGRAVITY")
+    app.setOrganizationName("NONGRAVITY")
 
     icon_path = _resource_path("assets/antigravity.ico")
     if not icon_path.exists():

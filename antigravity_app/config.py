@@ -57,7 +57,7 @@ PROVIDER_PRESETS: Dict[str, Dict[str, str]] = {
 LOCAL_PROVIDERS = {"ollama", "lmstudio", "custom"}
 
 DEFAULT_SYSTEM_PROMPT = (
-    "You are Antigravity, an expert AI coding and knowledge-work agent. "
+    "You are NONGRAVITY, an expert AI coding and knowledge-work agent. "
     "Use available tools to inspect files, search code, edit files accurately, and run terminal commands. "
     "Be concise, verify changes before reporting, and never fabricate file contents or command output."
 )
@@ -85,6 +85,10 @@ class AppConfig:
     max_history_turns: int = 24
     auto_start_ollama: bool = True
 
+    # Customizations (Rules & MCP Servers — inspired by Antigravity video reference)
+    agent_rules: str = ""
+    mcp_servers: List[Dict[str, str]] = field(default_factory=list)
+
     # UI Preferences (Picture 1 & Picture 2)
     surface_layout: str = "engineering"  # "knowledge" or "engineering"
     queue_messages: bool = True
@@ -93,6 +97,7 @@ class AppConfig:
     keep_in_tray: bool = True
     auto_check_updates: bool = True
     always_on_top: bool = False
+    animations_enabled: bool = True
     ui_language: str = "zh-TW"  # "zh-TW" or "en"
     sidebar_collapsed: bool = False
     user_name: str = "One Friend"

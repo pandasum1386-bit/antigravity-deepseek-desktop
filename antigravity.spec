@@ -30,7 +30,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name="Antigravity",
+    name="NONGRAVITY",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

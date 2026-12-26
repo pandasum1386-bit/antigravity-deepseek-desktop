@@ -25,14 +25,14 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
-      - name: Generate Antigravity icon
+      - name: Generate NONGRAVITY icon
         run: python -m antigravity_app.icon_gen
 
-      - name: Build Antigravity.exe
+      - name: Build NONGRAVITY.exe
         run: pyinstaller --clean --noconfirm antigravity.spec
 
-      - name: Upload Antigravity.exe artifact
+      - name: Upload NONGRAVITY.exe artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Antigravity-Windows-EXE
-          path: dist/Antigravity.exe
+          name: NONGRAVITY-Windows-EXE
+          path: dist/NONGRAVITY.exe

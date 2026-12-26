@@ -1,27 +1,27 @@
-"""Google Antigravity pixel-accurate dark theme, vector icons, and bilingual strings."""
+"""NONGRAVITY rounded-curved dark theme, vector icons, and bilingual strings."""
 
 from __future__ import annotations
 
 from typing import Dict
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 
-# Exact Google Antigravity Dark Palette (sampled from reference screenshots)
+# Refined NONGRAVITY / Google Antigravity Dark Palette
 COLORS: Dict[str, str] = {
     "bg_main": "#131314",
-    "bg_sidebar": "#18181a",
-    "bg_card": "#1e1f20",
-    "bg_card_alt": "#1a1b1e",
-    "bg_hover": "#242528",
-    "bg_active": "#28292c",
-    "bg_input": "#1e1f20",
-    "border_subtle": "#27282c",
-    "border_card": "#2e3035",
+    "bg_sidebar": "#17181b",
+    "bg_card": "#1d1e22",
+    "bg_card_alt": "#191a1e",
+    "bg_hover": "#24262c",
+    "bg_active": "#282a31",
+    "bg_input": "#1c1d21",
+    "border_subtle": "#24262d",
+    "border_card": "#2e3038",
     "border_focus": "#3b82f6",
     "accent_blue": "#3b82f6",
     "accent_blue_hover": "#2563eb",
-    "accent_blue_bg": "rgba(59, 130, 246, 0.08)",
+    "accent_blue_bg": "rgba(59, 130, 246, 0.10)",
     "text_primary": "#eceef2",
     "text_secondary": "#a1a7b3",
     "text_muted": "#6e7480",
@@ -32,9 +32,11 @@ COLORS: Dict[str, str] = {
 
 STRINGS: Dict[str, Dict[str, str]] = {
     "zh-TW": {
+        "app_name": "NONGRAVITY",
         "new_chat": "新增對話",
         "automations": "自動化",
         "plugins": "外掛程式",
+        "unread": "未讀",
         "idle": "閒置",
         "settings": "設定",
         "search_settings": "搜尋設定",
@@ -42,7 +44,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "general": "一般",
         "general_sub": "設定介面版面配置、對話輸入、應用程式行為及工作區預設值。",
         "appearance": "外觀",
-        "appearance_sub": "自訂語言、介面主題與顯示設定。",
+        "appearance_sub": "自訂語言、動畫與介面顯示設定。",
         "voice": "語音",
         "voice_sub": "設定語音辨識 (STT) 與語音合成 (TTS) 引擎。",
         "shortcuts": "鍵盤快速鍵",
@@ -52,6 +54,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "agent": "代理",
         "models": "模型",
         "models_sub": "連接 DeepSeek API v3 / Reasoner、Ollama 本地模型及所有 OpenAI / Gemini / Claude 相容 API。",
+        "rules": "自訂規則",
+        "rules_sub": "設定 NONGRAVITY 代理的專屬規則與 MCP 伺服器（參考 Antigravity Customizations）。",
         "usage": "用量",
         "usage_sub": "即時監控 Token 用量、DeepSeek 快取命中率與推論速度。",
         "permissions": "權限",
@@ -60,7 +64,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "browser_sub": "設定網頁搜尋與網頁內容擷取行為。",
         "system": "系統",
         "exec_env": "執行環境",
-        "exec_env_sub": "設定工作區資料夾、Ollama 自動啟動與 MCP 伺服器。",
+        "exec_env_sub": "設定工作區資料夾、Ollama 自動啟動與診斷匯出。",
         "projects": "專案",
         "unassigned_projects": "未歸入專案",
         "surface_layout": "介面版面配置",
@@ -84,7 +88,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "keep_in_tray_desc": "關閉所有視窗後，仍可從選單列存取應用程式，並讓應用程式在背景繼續執行。",
         "auto_updates": "自動檢查更新",
         "auto_updates_desc": "有新的可用更新時，自動提示您重新啟動應用程式。停用後，您可以從應用程式選單手動檢查更新。",
-        "composer_placeholder": "詢問任何問題，輸入 @ 提及檔案，輸入 / 使用指令...",
+        "composer_placeholder": "詢問 NONGRAVITY 任何問題，輸入 / 使用指令...",
         "review": "審查",
         "changed_files": "已變更 {n} 個檔案",
         "provider": "API 提供者",
@@ -99,14 +103,16 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "language": "介面語言",
         "user_name": "使用者名稱",
         "user_email": "電子郵件",
-        "no_conversations": "尚無對話紀錄",
-        "welcome_title": "有什麼我可以幫您的嗎？",
-        "welcome_sub": "已連接 DeepSeek API v3、Ollama 與多模型代理引擎，支援程式碼編寫、檔案讀寫、終端機與電腦操作。",
+        "welcome_title": "NONGRAVITY 已就緒",
+        "welcome_sub": "連接 DeepSeek API v3 / R1、Ollama 與所有相容 API。支援檔案讀寫、Diff 審查、終端機與自訂規則。",
+        "export_diag": "匯出診斷報告",
     },
     "en": {
+        "app_name": "NONGRAVITY",
         "new_chat": "New Conversation",
         "automations": "Automations",
         "plugins": "Plugins",
+        "unread": "Unread",
         "idle": "Idle",
         "settings": "Settings",
         "search_settings": "Search settings",
@@ -114,7 +120,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "general": "General",
         "general_sub": "Configure surface layout, chat input, application behavior, and workspace defaults.",
         "appearance": "Appearance",
-        "appearance_sub": "Customize language, theme, and display preferences.",
+        "appearance_sub": "Customize language, UI animations, and display preferences.",
         "voice": "Voice",
         "voice_sub": "Configure speech-to-text (STT) and text-to-speech (TTS) engines.",
         "shortcuts": "Keyboard Shortcuts",
@@ -124,6 +130,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "agent": "Agent",
         "models": "Models",
         "models_sub": "Connect DeepSeek API v3 / Reasoner, local Ollama models, and any OpenAI / Gemini / Claude compatible API.",
+        "rules": "Rules & MCP",
+        "rules_sub": "Configure personalized NONGRAVITY agent rules and custom MCP servers.",
         "usage": "Usage",
         "usage_sub": "Monitor token usage, DeepSeek cache hit rate, and inference speed.",
         "permissions": "Permissions",
@@ -132,7 +140,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "browser_sub": "Configure web search and webpage fetching behavior.",
         "system": "System",
         "exec_env": "Execution Environment",
-        "exec_env_sub": "Configure workspace directory, Ollama auto-start, and MCP servers.",
+        "exec_env_sub": "Configure workspace directory, Ollama auto-start, and diagnostics export.",
         "projects": "Projects",
         "unassigned_projects": "Unassigned Projects",
         "surface_layout": "Surface Layout",
@@ -156,7 +164,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "keep_in_tray_desc": "Keep running in the background and accessible from the system tray after closing windows.",
         "auto_updates": "Auto Check Updates",
         "auto_updates_desc": "Automatically prompt to restart when a new update is available.",
-        "composer_placeholder": "Ask anything, @ to mention files, / for commands...",
+        "composer_placeholder": "Ask NONGRAVITY anything, / for commands...",
         "review": "Review",
         "changed_files": "Changed {n} files",
         "provider": "API Provider",
@@ -171,9 +179,9 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "language": "UI Language",
         "user_name": "Display Name",
         "user_email": "Email",
-        "no_conversations": "No conversations yet",
-        "welcome_title": "What can I help you build today?",
-        "welcome_sub": "Powered by DeepSeek API v3, Ollama, and multi-provider agent runtime with file editing, shell, web, and computer use.",
+        "welcome_title": "NONGRAVITY is ready",
+        "welcome_sub": "Powered by DeepSeek API v3 / R1, Ollama, and any compatible API. Built with smooth animations, diff review, and custom rules.",
+        "export_diag": "Export Diagnostics",
     },
 }
 
@@ -185,33 +193,34 @@ def tr(lang: str, key: str, **kwargs) -> str:
 
 
 def make_antigravity_logo(size: int = 22) -> QIcon:
-    """Draw the stylized Google Antigravity 'A' delta mark."""
+    """Draw the sleek rounded NONGRAVITY floating delta mark with gradient."""
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-    # Outer glowing delta arch
-    pen = QPen(QColor("#eceef2"), max(1.8, size * 0.11), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    grad = QLinearGradient(0, 0, size, size)
+    grad.setColorAt(0.0, QColor("#f8fafc"))
+    grad.setColorAt(1.0, QColor("#93c5fd"))
+    pen = QPen(grad, max(2.0, size * 0.12), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
     p.setPen(pen)
     path = QPainterPath()
     path.moveTo(size * 0.18, size * 0.84)
-    path.quadTo(size * 0.50, size * 0.08, size * 0.82, size * 0.84)
+    path.quadTo(size * 0.50, size * 0.06, size * 0.82, size * 0.84)
     p.drawPath(path)
 
-    # Inner floating blue/white curve
-    pen2 = QPen(QColor("#60a5fa"), max(1.4, size * 0.09), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+    pen2 = QPen(QColor("#3b82f6"), max(1.6, size * 0.10), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
     p.setPen(pen2)
     path2 = QPainterPath()
-    path2.moveTo(size * 0.30, size * 0.66)
-    path2.quadTo(size * 0.50, size * 0.44, size * 0.70, size * 0.66)
+    path2.moveTo(size * 0.30, size * 0.67)
+    path2.quadTo(size * 0.50, size * 0.42, size * 0.70, size * 0.67)
     p.drawPath(path2)
     p.end()
     return QIcon(pm)
 
 
 def make_sparkle_icon(size: int = 16, color: str = "#60a5fa") -> QIcon:
-    """Draw a 4-point Gemini/DeepSeek sparkle icon."""
+    """Draw a crisp 4-point sparkle icon."""
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
@@ -219,7 +228,7 @@ def make_sparkle_icon(size: int = 16, color: str = "#60a5fa") -> QIcon:
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(QColor(color))
     cx, cy = size / 2.0, size / 2.0
-    r = size * 0.42
+    r = size * 0.43
     ir = size * 0.14
     path = QPainterPath()
     path.moveTo(cx, cy - r)
@@ -242,15 +251,15 @@ QWidget {{
 QScrollBar:vertical {{
     background: transparent;
     width: 7px;
-    margin: 2px 0;
+    margin: 4px 0;
 }}
 QScrollBar::handle:vertical {{
-    background: #2f3136;
+    background: #30333b;
     border-radius: 3px;
     min-height: 28px;
 }}
 QScrollBar::handle:vertical:hover {{
-    background: #42454c;
+    background: #474b57;
 }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
     height: 0px;
@@ -260,29 +269,46 @@ QScrollBar:horizontal {{
     background: transparent;
 }}
 QScrollBar::handle:horizontal {{
-    background: #2f3136;
+    background: #30333b;
     border-radius: 3px;
 }}
 QMenu {{
-    background-color: #1e1f22;
-    border: 1px solid #303238;
-    border-radius: 8px;
-    padding: 4px;
+    background-color: #1c1d22;
+    border: 1px solid #32353f;
+    border-radius: 14px;
+    padding: 6px;
     color: {COLORS['text_primary']};
 }}
 QMenu::item {{
-    padding: 6px 14px;
-    border-radius: 5px;
+    padding: 7px 14px;
+    border-radius: 9px;
 }}
 QMenu::item:selected {{
-    background-color: #2b2d33;
+    background-color: #2b2e37;
+}}
+QMenu::separator {{
+    height: 1px;
+    background: #2a2d36;
+    margin: 4px 8px;
 }}
 QToolTip {{
-    background-color: #232428;
+    background-color: #202228;
     color: {COLORS['text_primary']};
-    border: 1px solid #35373e;
-    border-radius: 6px;
-    padding: 4px 8px;
+    border: 1px solid #353844;
+    border-radius: 10px;
+    padding: 5px 10px;
     font-size: 12px;
+}}
+QComboBox::drop-down {{
+    border: none;
+    width: 24px;
+}}
+QComboBox QAbstractItemView {{
+    background-color: #1c1d22;
+    border: 1px solid #32353f;
+    border-radius: 12px;
+    padding: 4px;
+    selection-background-color: #2c2f38;
+    outline: none;
 }}
 """

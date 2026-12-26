@@ -1,14 +1,14 @@
-"""Pixel-accurate Google Antigravity Settings view (matching Picture 2)."""
+"""NONGRAVITY Settings Dialog — rounded-curved, fully animated, with Rules & MCP."""
 
 from __future__ import annotations
 
+import json
 import threading
+from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDialog,
     QDoubleSpinBox,
@@ -17,104 +17,46 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
+    QPlainTextEdit,
     QScrollArea,
     QSpinBox,
-    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from .animations import (
+    AnimatedButton,
+    AnimatedCard,
+    AnimatedSegmentedToggle,
+    AnimatedToggleSwitch,
+    FadingStackedWidget,
+    animate_window_fade_in,
+)
 from .client import AntigravityClient
 from .config import PROVIDER_PRESETS, AppConfig, save_config
 from .theme import COLORS, tr
+
+# Backwards-compatible alias for main_window imports
+ToggleSwitch = AnimatedToggleSwitch
 
 
 class _AsyncSignal(QObject):
     finished = Signal(bool, object)
 
 
-class ToggleSwitch(QCheckBox):
-    """Antigravity pill toggle switch."""
-
-    def __init__(self, checked: bool = False, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self.setChecked(checked)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedSize(44, 24)
-
-    def paintEvent(self, event) -> None:  # type: ignore[override]
-        from PySide6.QtGui import QPainter
-
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        track_color = QColor("#2563eb") if self.isChecked() else QColor("#3f424a")
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(track_color)
-        p.drawRoundedRect(0, 0, self.width(), self.height(), 12, 12)
-        knob_x = self.width() - 21 if self.isChecked() else 3
-        p.setBrush(QColor("#ffffff"))
-        p.drawEllipse(knob_x, 3, 18, 18)
-        p.end()
-
-
-class SegmentedToggle(QFrame):
-    """Two-option pill segmented control matching Picture 2."""
-
-    changed = Signal(int)
-
-    def __init__(self, opt0: str, opt1: str, active_idx: int = 0, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self._idx = active_idx
-        self.setStyleSheet("QFrame { background-color: #141518; border: 1px solid #2b2d33; border-radius: 16px; }")
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(3, 3, 3, 3)
-        lay.setSpacing(2)
-        self.btn0 = QPushButton(opt0)
-        self.btn1 = QPushButton(opt1)
-        for i, b in enumerate((self.btn0, self.btn1)):
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.setFixedHeight(26)
-            b.clicked.connect(lambda _=False, idx=i: self.set_index(idx, emit=True))
-            lay.addWidget(b)
-        self._refresh()
-
-    def set_index(self, idx: int, emit: bool = False) -> None:
-        self._idx = 0 if idx == 0 else 1
-        self._refresh()
-        if emit:
-            self.changed.emit(self._idx)
-
-    def _refresh(self) -> None:
-        active_css = (
-            "QPushButton { background-color: #2c2e34; color: #eceef2; border: none; "
-            "border-radius: 13px; padding: 0 12px; font-size: 12px; font-weight: 600; }"
-        )
-        idle_css = (
-            "QPushButton { background-color: transparent; color: #9ca3af; border: none; "
-            "border-radius: 13px; padding: 0 12px; font-size: 12px; }"
-            "QPushButton:hover { color: #e5e7eb; }"
-        )
-        self.btn0.setStyleSheet(active_css if self._idx == 0 else idle_css)
-        self.btn1.setStyleSheet(active_css if self._idx == 1 else idle_css)
-
-
-class SurfaceCard(QFrame):
-    """Selectable card for Knowledge Work vs Software Engineering."""
-
-    clicked = Signal()
+class SurfaceCard(AnimatedCard):
+    """Animated rounded card for Knowledge Work vs Software Engineering."""
 
     def __init__(self, icon_text: str, title: str, desc: str, selected: bool = False, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumHeight(112)
+        super().__init__(radius=16, selectable=True, parent=parent)
+        self.setMinimumHeight(118)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(18, 16, 18, 16)
+        lay.setContentsMargins(20, 18, 20, 18)
         lay.setSpacing(6)
         ico = QLabel(icon_text)
-        ico.setStyleSheet("font-size: 16px; color: #d1d5db; background: transparent;")
+        ico.setStyleSheet("font-size: 18px; color: #e2e8f0; background: transparent;")
         lbl = QLabel(title)
-        lbl.setStyleSheet("font-size: 14px; font-weight: 600; color: #eceef2; background: transparent;")
+        lbl.setStyleSheet("font-size: 14.5px; font-weight: 700; color: #f1f5f9; background: transparent;")
         sub = QLabel(desc)
         sub.setWordWrap(True)
         sub.setStyleSheet("font-size: 12px; color: #8b919e; background: transparent;")
@@ -124,25 +66,9 @@ class SurfaceCard(QFrame):
         lay.addStretch()
         self.set_selected(selected)
 
-    def set_selected(self, selected: bool) -> None:
-        if selected:
-            self.setStyleSheet(
-                "SurfaceCard { background-color: rgba(37, 99, 235, 0.08); "
-                "border: 1.5px solid #2563eb; border-radius: 10px; }"
-            )
-        else:
-            self.setStyleSheet(
-                "SurfaceCard { background-color: #16171a; border: 1px solid #282a30; border-radius: 10px; }"
-                "SurfaceCard:hover { border-color: #3a3d46; background-color: #1a1b1f; }"
-            )
-
-    def mousePressEvent(self, event) -> None:  # type: ignore[override]
-        self.clicked.emit()
-        super().mousePressEvent(event)
-
 
 class AntigravitySettingsDialog(QDialog):
-    """Standalone Google Antigravity Settings modal matching Picture 2."""
+    """Rounded, 60fps-animated NONGRAVITY Settings modal matching Picture 2."""
 
     settings_applied = Signal()
 
@@ -157,17 +83,19 @@ class AntigravitySettingsDialog(QDialog):
         self.config = config
         self._telemetry_fn = telemetry_summary_fn
         self._lang = config.ui_language or "zh-TW"
-        self._nav_buttons: Dict[str, QPushButton] = {}
+        self._nav_buttons: Dict[str, AnimatedButton] = {}
         self._page_indices: Dict[str, int] = {}
         self._async_helpers: List[_AsyncSignal] = []
 
-        self.setWindowTitle(tr(self._lang, "settings"))
+        self.setWindowTitle(f"NONGRAVITY — {tr(self._lang, 'settings')}")
         self.setModal(True)
-        self.resize(1040, 690)
-        self.setMinimumSize(860, 560)
-        self.setStyleSheet(f"QDialog {{ background-color: {COLORS['bg_main']}; border: 1px solid #282a30; }}")
+        self.resize(1060, 710)
+        self.setMinimumSize(880, 580)
+        self.setStyleSheet(f"QDialog {{ background-color: {COLORS['bg_main']}; border: 1px solid #2b2e37; }}")
         self._build_ui()
         self.select_page(initial_page)
+        if config.animations_enabled:
+            animate_window_fade_in(self, duration=230)
 
     def _t(self, key: str, **kwargs) -> str:
         return tr(self._lang, key, **kwargs)
@@ -178,19 +106,19 @@ class AntigravitySettingsDialog(QDialog):
         root.setSpacing(0)
 
         rail = QFrame()
-        rail.setFixedWidth(238)
-        rail.setStyleSheet(f"QFrame {{ background-color: {COLORS['bg_sidebar']}; border-right: 1px solid #232428; }}")
+        rail.setFixedWidth(244)
+        rail.setStyleSheet(f"QFrame {{ background-color: {COLORS['bg_sidebar']}; border-right: 1px solid #24262e; }}")
         rail_lay = QVBoxLayout(rail)
         rail_lay.setContentsMargins(12, 14, 12, 12)
         rail_lay.setSpacing(4)
 
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText(f"🔍  {self._t('search_settings')}")
-        self.search_edit.setFixedHeight(34)
+        self.search_edit.setFixedHeight(36)
         self.search_edit.setStyleSheet(
-            "QLineEdit { background-color: #202124; border: 1px solid #2e3036; border-radius: 17px; "
+            "QLineEdit { background-color: #202227; border: 1px solid #2f323c; border-radius: 18px; "
             "padding: 0 14px; color: #eceef2; font-size: 12.5px; }"
-            "QLineEdit:focus { border-color: #3b82f6; }"
+            "QLineEdit:focus { border: 1.5px solid #3b82f6; background-color: #23252c; }"
         )
         self.search_edit.textChanged.connect(self._filter_nav)
         rail_lay.addWidget(self.search_edit)
@@ -204,7 +132,7 @@ class AntigravitySettingsDialog(QDialog):
         nav_inner.setStyleSheet("background: transparent;")
         self._nav_lay = QVBoxLayout(nav_inner)
         self._nav_lay.setContentsMargins(0, 0, 0, 0)
-        self._nav_lay.setSpacing(2)
+        self._nav_lay.setSpacing(3)
 
         def add_group(title: str) -> None:
             lbl = QLabel(title)
@@ -212,9 +140,18 @@ class AntigravitySettingsDialog(QDialog):
             self._nav_lay.addWidget(lbl)
 
         def add_nav(key: str, icon: str, label: str) -> None:
-            btn = QPushButton(f"  {icon}   {label}")
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setFixedHeight(34)
+            btn = AnimatedButton(
+                f"{icon}   {label}",
+                radius=11,
+                bg="#00000000",
+                bg_hover="#23252c",
+                bg_press="#2f323c",
+                fg="#b4b9c4",
+                fg_hover="#ffffff",
+                align_left=True,
+                padding_x=12,
+            )
+            btn.setFixedHeight(35)
             btn.setProperty("nav_label", label.lower())
             btn.clicked.connect(lambda _=False, k=key: self.select_page(k))
             self._nav_buttons[key] = btn
@@ -229,6 +166,7 @@ class AntigravitySettingsDialog(QDialog):
 
         add_group(self._t("agent"))
         add_nav("models", "✦", self._t("models"))
+        add_nav("rules", "📜", self._t("rules"))
         add_nav("usage", "📊", self._t("usage"))
         add_nav("permissions", "🛡", self._t("permissions"))
         add_nav("browser", "🌐", self._t("browser"))
@@ -240,28 +178,27 @@ class AntigravitySettingsDialog(QDialog):
         proj_name = (
             self.config.workspace_dir.rstrip("/\\").split("/")[-1].split("\\")[-1]
             if self.config.workspace_dir
-            else "Antigravity Workspace"
+            else "NONGRAVITY"
         )
-        add_nav("project_ws", "📁", proj_name[:22])
+        add_nav("project_ws", "📁", proj_name[:20])
         add_group(self._t("unassigned_projects"))
 
         self._nav_lay.addStretch()
         nav_scroll.setWidget(nav_inner)
         rail_lay.addWidget(nav_scroll, 1)
 
-        user_card = QFrame()
-        user_card.setStyleSheet("QFrame { background: transparent; border-top: 1px solid #24262b; padding-top: 8px; }")
+        user_card = AnimatedCard(radius=14, selectable=False)
         uc_lay = QHBoxLayout(user_card)
-        uc_lay.setContentsMargins(6, 8, 6, 4)
+        uc_lay.setContentsMargins(10, 9, 10, 9)
         uc_lay.setSpacing(10)
 
         display_name = self.config.user_name.strip() or "One Friend"
         display_email = self.config.user_email.strip() or "DeepSeek + Ollama"
         avatar = QLabel(display_name[0].upper())
-        avatar.setFixedSize(32, 32)
+        avatar.setFixedSize(34, 34)
         avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
         avatar.setStyleSheet(
-            f"background-color: {COLORS['purple_avatar']}; color: white; border-radius: 16px; font-weight: 700; font-size: 14px;"
+            f"background-color: {COLORS['purple_avatar']}; color: white; border-radius: 17px; font-weight: 700; font-size: 14px;"
         )
         info_col = QVBoxLayout()
         info_col.setSpacing(1)
@@ -284,18 +221,13 @@ class AntigravitySettingsDialog(QDialog):
         top_bar = QHBoxLayout()
         top_bar.setContentsMargins(20, 14, 18, 0)
         top_bar.addStretch()
-        close_btn = QPushButton("✕")
-        close_btn.setFixedSize(30, 30)
-        close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        close_btn.setStyleSheet(
-            "QPushButton { background: transparent; color: #9ca3af; border: none; border-radius: 6px; font-size: 15px; }"
-            "QPushButton:hover { background: #26272c; color: #ffffff; }"
-        )
+        close_btn = AnimatedButton("✕", radius=15, bg="#00000000", bg_hover="#282b34", fg="#9ca3af", fg_hover="#ffffff")
+        close_btn.setFixedSize(32, 32)
         close_btn.clicked.connect(self.accept)
         top_bar.addWidget(close_btn)
         right_lay.addLayout(top_bar)
 
-        self.stack = QStackedWidget()
+        self.stack = FadingStackedWidget()
         right_lay.addWidget(self.stack, 1)
 
         self._register_page("general", self._build_general_page())
@@ -304,6 +236,7 @@ class AntigravitySettingsDialog(QDialog):
         self._register_page("shortcuts", self._build_shortcuts_page())
         self._register_page("notifications", self._build_notifications_page())
         self._register_page("models", self._build_models_page())
+        self._register_page("rules", self._build_rules_page())
         self._register_page("usage", self._build_usage_page())
         self._register_page("permissions", self._build_permissions_page())
         self._register_page("browser", self._build_browser_page())
@@ -324,17 +257,12 @@ class AntigravitySettingsDialog(QDialog):
     def select_page(self, key: str) -> None:
         self.stack.setCurrentIndex(self._page_indices.get(key, 0))
         for k, btn in self._nav_buttons.items():
-            if k == key:
-                btn.setStyleSheet(
-                    "QPushButton { text-align: left; background-color: #26272c; color: #ffffff; "
-                    "border: none; border-radius: 7px; padding: 0 10px; font-size: 13px; font-weight: 500; }"
-                )
+            is_cur = k == key
+            btn.set_active(is_cur)
+            if is_cur:
+                btn.set_colors(bg="#272a33", bg_hover="#2d303a", fg="#ffffff", border="#363946")
             else:
-                btn.setStyleSheet(
-                    "QPushButton { text-align: left; background: transparent; color: #b4b9c4; "
-                    "border: none; border-radius: 7px; padding: 0 10px; font-size: 13px; }"
-                    "QPushButton:hover { background-color: #1f2024; color: #eceef2; }"
-                )
+                btn.set_colors(bg="#00000000", bg_hover="#23252c", fg="#b4b9c4", border="#00000000")
 
     def _filter_nav(self, text: str) -> None:
         q = text.strip().lower()
@@ -351,10 +279,10 @@ class AntigravitySettingsDialog(QDialog):
         col.setSpacing(14)
         col.setAlignment(Qt.AlignmentFlag.AlignTop)
         h1 = QLabel(title)
-        h1.setStyleSheet("font-size: 20px; font-weight: 700; color: #eceef2;")
+        h1.setStyleSheet("font-size: 21px; font-weight: 700; color: #f1f5f9;")
         sub = QLabel(subtitle)
         sub.setWordWrap(True)
-        sub.setStyleSheet("font-size: 13px; color: #8b919e; margin-bottom: 8px;")
+        sub.setStyleSheet("font-size: 13px; color: #8b919e; margin-bottom: 6px;")
         col.addWidget(h1)
         col.addWidget(sub)
         outer.addLayout(col, 1)
@@ -367,7 +295,7 @@ class AntigravitySettingsDialog(QDialog):
 
     def _group_card(self, rows: List[QWidget]) -> QFrame:
         card = QFrame()
-        card.setStyleSheet("QFrame { background-color: #18191c; border: 1px solid #26282e; border-radius: 10px; }")
+        card.setStyleSheet("QFrame { background-color: #18191d; border: 1px solid #282b33; border-radius: 16px; }")
         lay = QVBoxLayout(card)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
@@ -376,7 +304,7 @@ class AntigravitySettingsDialog(QDialog):
             if i < len(rows) - 1:
                 div = QFrame()
                 div.setFixedHeight(1)
-                div.setStyleSheet("background-color: #24262c; border: none;")
+                div.setStyleSheet("background-color: #23262e; border: none; margin: 0 14px;")
                 lay.addWidget(div)
         return card
 
@@ -384,17 +312,17 @@ class AntigravitySettingsDialog(QDialog):
         row = QWidget()
         row.setStyleSheet("background: transparent;")
         lay = QHBoxLayout(row)
-        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setContentsMargins(20, 14, 20, 14)
         lay.setSpacing(16)
         left = QVBoxLayout()
         left.setSpacing(2)
         t = QLabel(title)
         t.setStyleSheet("font-size: 13.5px; font-weight: 600; color: #eceef2; background: transparent;")
-        d = QLabel(desc)
-        d.setWordWrap(True)
-        d.setStyleSheet("font-size: 12px; color: #8b919e; background: transparent;")
         left.addWidget(t)
         if desc:
+            d = QLabel(desc)
+            d.setWordWrap(True)
+            d.setStyleSheet("font-size: 12px; color: #8b919e; background: transparent;")
             left.addWidget(d)
         lay.addLayout(left, 1)
         lay.addWidget(control, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -428,10 +356,12 @@ class AntigravitySettingsDialog(QDialog):
         col.addLayout(cards_row)
 
         col.addWidget(self._section_label(self._t("input_box")))
-        q_toggle = SegmentedToggle(self._t("queue_opt"), self._t("send_now_opt"), active_idx=0 if self.config.queue_messages else 1)
+        q_toggle = AnimatedSegmentedToggle(self._t("queue_opt"), self._t("send_now_opt"), active_idx=0 if self.config.queue_messages else 1)
+        q_toggle.setMinimumWidth(210)
         q_toggle.changed.connect(lambda idx: (setattr(self.config, "queue_messages", idx == 0), self._save_now()))
 
-        s_toggle = SegmentedToggle(self._t("enter_key"), self._t("ctrl_enter_key"), active_idx=1 if self.config.send_with_ctrl_enter else 0)
+        s_toggle = AnimatedSegmentedToggle(self._t("enter_key"), self._t("ctrl_enter_key"), active_idx=1 if self.config.send_with_ctrl_enter else 0)
+        s_toggle.setMinimumWidth(210)
         s_toggle.changed.connect(lambda idx: (setattr(self.config, "send_with_ctrl_enter", idx == 1), self._save_now()))
 
         col.addWidget(
@@ -444,13 +374,13 @@ class AntigravitySettingsDialog(QDialog):
         )
 
         col.addWidget(self._section_label(self._t("application")))
-        sw_sleep = ToggleSwitch(self.config.prevent_sleep)
+        sw_sleep = AnimatedToggleSwitch(self.config.prevent_sleep)
         sw_sleep.toggled.connect(lambda v: (setattr(self.config, "prevent_sleep", v), self._save_now()))
 
-        sw_tray = ToggleSwitch(self.config.keep_in_tray)
+        sw_tray = AnimatedToggleSwitch(self.config.keep_in_tray)
         sw_tray.toggled.connect(lambda v: (setattr(self.config, "keep_in_tray", v), self._save_now()))
 
-        sw_upd = ToggleSwitch(self.config.auto_check_updates)
+        sw_upd = AnimatedToggleSwitch(self.config.auto_check_updates)
         sw_upd.toggled.connect(lambda v: (setattr(self.config, "auto_check_updates", v), self._save_now()))
 
         col.addWidget(
@@ -469,24 +399,14 @@ class AntigravitySettingsDialog(QDialog):
         w, col = self._page_shell(self._t("models"), self._t("models_sub"))
         input_css = (
             "QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { "
-            "background-color: #131417; border: 1px solid #2e3138; border-radius: 7px; "
-            "padding: 6px 10px; color: #eceef2; font-size: 13px; min-height: 20px; }"
-            "QLineEdit:focus, QComboBox:focus { border-color: #3b82f6; }"
-        )
-        btn_css = (
-            "QPushButton { background-color: #24262c; color: #eceef2; border: 1px solid #343740; "
-            "border-radius: 7px; padding: 6px 14px; font-size: 12.5px; font-weight: 500; }"
-            "QPushButton:hover { background-color: #2e3138; }"
-        )
-        blue_btn_css = (
-            "QPushButton { background-color: #2563eb; color: #ffffff; border: none; "
-            "border-radius: 7px; padding: 7px 16px; font-size: 12.5px; font-weight: 600; }"
-            "QPushButton:hover { background-color: #1d4ed8; }"
+            "background-color: #131418; border: 1px solid #2e323c; border-radius: 12px; "
+            "padding: 7px 12px; color: #eceef2; font-size: 13px; min-height: 20px; }"
+            "QLineEdit:focus, QComboBox:focus { border: 1.5px solid #3b82f6; }"
         )
 
         self.prov_combo = QComboBox()
         self.prov_combo.setStyleSheet(input_css)
-        self.prov_combo.setMinimumWidth(290)
+        self.prov_combo.setMinimumWidth(295)
         for key, meta in PROVIDER_PRESETS.items():
             self.prov_combo.addItem(meta["label"], key)
         idx = self.prov_combo.findData(self.config.provider)
@@ -497,21 +417,20 @@ class AntigravitySettingsDialog(QDialog):
         self.api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.api_key_edit.setPlaceholderText("sk-... (not required for Ollama / LM Studio)")
         self.api_key_edit.setStyleSheet(input_css)
-        self.api_key_edit.setMinimumWidth(290)
+        self.api_key_edit.setMinimumWidth(295)
 
         self.base_url_edit = QLineEdit(self.config.base_url)
         self.base_url_edit.setStyleSheet(input_css)
-        self.base_url_edit.setMinimumWidth(290)
+        self.base_url_edit.setMinimumWidth(295)
 
         self.model_combo = QComboBox()
         self.model_combo.setEditable(True)
         self.model_combo.setStyleSheet(input_css)
-        self.model_combo.setMinimumWidth(230)
+        self.model_combo.setMinimumWidth(220)
         self._populate_default_models(self.config.provider, self.config.model)
 
-        fetch_btn = QPushButton(self._t("fetch_models"))
-        fetch_btn.setStyleSheet(btn_css)
-        fetch_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        fetch_btn = AnimatedButton(self._t("fetch_models"), radius=12, bg="#252831", bg_hover="#313542", border="#363a47", fg="#e5e7eb")
+        fetch_btn.setFixedHeight(34)
 
         model_ctrl = QWidget()
         model_ctrl.setStyleSheet("background: transparent;")
@@ -549,7 +468,7 @@ class AntigravitySettingsDialog(QDialog):
             self._group_card(
                 [
                     self._setting_row(self._t("provider"), "DeepSeek / Ollama / Gemini / OpenAI / Anthropic / OpenRouter / Custom", self.prov_combo),
-                    self._setting_row(self._t("api_key"), "Saved independently per provider in ~/.antigravity_deepseek/config.json", self.api_key_edit),
+                    self._setting_row(self._t("api_key"), "Saved per provider in ~/.antigravity_deepseek/config.json", self.api_key_edit),
                     self._setting_row(self._t("base_url"), "e.g. https://api.deepseek.com/v1 or http://localhost:11434/v1", self.base_url_edit),
                     self._setting_row(self._t("model_name"), "Select or fetch live models from the API endpoint", model_ctrl),
                     self._setting_row("Temperature", "Sampling temperature (0.0 = deterministic, 0.3 = coding)", self.temp_spin),
@@ -563,14 +482,10 @@ class AntigravitySettingsDialog(QDialog):
         self.model_status_lbl.setStyleSheet("font-size: 12.5px; color: #9ca3af;")
 
         act_row = QHBoxLayout()
-        test_btn = QPushButton(self._t("test_conn"))
-        test_btn.setStyleSheet(btn_css)
-        test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-
-        save_btn = QPushButton(self._t("save_apply"))
-        save_btn.setStyleSheet(blue_btn_css)
-        save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-
+        test_btn = AnimatedButton(self._t("test_conn"), radius=12, bg="#252831", bg_hover="#313542", border="#363a47", fg="#eceef2", padding_x=18)
+        test_btn.setFixedHeight(36)
+        save_btn = AnimatedButton(self._t("save_apply"), radius=12, bg="#2563eb", bg_hover="#3b82f6", bg_press="#1d4ed8", fg="#ffffff", padding_x=20, ripple_color="#ffffff")
+        save_btn.setFixedHeight(36)
         act_row.addWidget(test_btn)
         act_row.addWidget(save_btn)
         act_row.addStretch()
@@ -604,10 +519,7 @@ class AntigravitySettingsDialog(QDialog):
                     self.model_status_lbl.setText(f"Fetch failed: {res}")
 
             sig.finished.connect(on_done)
-            threading.Thread(
-                target=lambda: self._run_async(sig, lambda: AntigravityClient(self.config).list_available_models()),
-                daemon=True,
-            ).start()
+            threading.Thread(target=lambda: self._run_async(sig, lambda: AntigravityClient(self.config).list_available_models()), daemon=True).start()
 
         def do_test() -> None:
             apply_fields()
@@ -617,16 +529,11 @@ class AntigravitySettingsDialog(QDialog):
             self._async_helpers.append(sig)
 
             def on_done(ok: bool, res: object) -> None:
-                self.model_status_lbl.setStyleSheet(
-                    "font-size: 12.5px; color: #4ade80;" if ok else "font-size: 12.5px; color: #f87171;"
-                )
+                self.model_status_lbl.setStyleSheet("font-size: 12.5px; color: #4ade80;" if ok else "font-size: 12.5px; color: #f87171;")
                 self.model_status_lbl.setText(str(res))
 
             sig.finished.connect(on_done)
-            threading.Thread(
-                target=lambda: self._run_async(sig, lambda: AntigravityClient(self.config).test_connection()),
-                daemon=True,
-            ).start()
+            threading.Thread(target=lambda: self._run_async(sig, lambda: AntigravityClient(self.config).test_connection()), daemon=True).start()
 
         def do_save() -> None:
             apply_fields()
@@ -639,6 +546,60 @@ class AntigravitySettingsDialog(QDialog):
 
         col.addLayout(act_row)
         col.addWidget(self.model_status_lbl)
+        col.addStretch()
+        return w
+
+    def _build_rules_page(self) -> QWidget:
+        w, col = self._page_shell(self._t("rules"), self._t("rules_sub"))
+        col.addWidget(self._section_label("Personalized Agent Rules"))
+        rules_edit = QPlainTextEdit(self.config.agent_rules)
+        rules_edit.setPlaceholderText("e.g. Always write type hints, prefer concise diffs, reply in Traditional Chinese...")
+        rules_edit.setMinimumHeight(140)
+        rules_edit.setStyleSheet(
+            "QPlainTextEdit { background-color: #18191d; border: 1px solid #2b2e37; border-radius: 14px; "
+            "padding: 12px; color: #eceef2; font-size: 13px; }"
+            "QPlainTextEdit:focus { border: 1.5px solid #3b82f6; }"
+        )
+        col.addWidget(rules_edit)
+
+        save_rules_btn = AnimatedButton(self._t("save_apply"), radius=12, bg="#2563eb", bg_hover="#3b82f6", fg="#ffffff", padding_x=18, ripple_color="#ffffff")
+        save_rules_btn.setFixedHeight(34)
+        save_rules_btn.clicked.connect(lambda: (setattr(self.config, "agent_rules", rules_edit.toPlainText()), self._save_now()))
+        col.addWidget(save_rules_btn, 0, Qt.AlignmentFlag.AlignLeft)
+
+        col.addWidget(self._section_label("Custom MCP Servers (JSON)"))
+        mcp_edit = QPlainTextEdit(json.dumps(self.config.mcp_servers or [], indent=2))
+        mcp_edit.setMinimumHeight(120)
+        mcp_edit.setStyleSheet(
+            "QPlainTextEdit { background-color: #18191d; border: 1px solid #2b2e37; border-radius: 14px; "
+            "padding: 12px; color: #93c5fd; font-family: Consolas, monospace; font-size: 12px; }"
+        )
+        col.addWidget(mcp_edit)
+
+        mcp_status = QLabel("")
+        mcp_status.setStyleSheet("font-size: 12px; color: #8b919e;")
+
+        def save_mcp() -> None:
+            try:
+                parsed = json.loads(mcp_edit.toPlainText().strip() or "[]")
+                if not isinstance(parsed, list):
+                    raise ValueError("Must be a JSON array")
+                self.config.mcp_servers = parsed
+                self._save_now()
+                mcp_status.setStyleSheet("font-size: 12px; color: #4ade80;")
+                mcp_status.setText(f"Saved {len(parsed)} MCP server entries.")
+            except Exception as exc:
+                mcp_status.setStyleSheet("font-size: 12px; color: #f87171;")
+                mcp_status.setText(f"Invalid JSON: {exc}")
+
+        save_mcp_btn = AnimatedButton("Save MCP Config", radius=12, bg="#252831", bg_hover="#313542", border="#363a47", fg="#eceef2", padding_x=16)
+        save_mcp_btn.setFixedHeight(34)
+        save_mcp_btn.clicked.connect(save_mcp)
+        row = QHBoxLayout()
+        row.addWidget(save_mcp_btn)
+        row.addWidget(mcp_status)
+        row.addStretch()
+        col.addLayout(row)
         col.addStretch()
         return w
 
@@ -668,7 +629,7 @@ class AntigravitySettingsDialog(QDialog):
 
     def _build_appearance_page(self) -> QWidget:
         w, col = self._page_shell(self._t("appearance"), self._t("appearance_sub"))
-        css = "QLineEdit, QComboBox { background-color: #131417; border: 1px solid #2e3138; border-radius: 7px; padding: 6px 10px; color: #eceef2; min-width: 220px; }"
+        css = "QLineEdit, QComboBox { background-color: #131418; border: 1px solid #2e323c; border-radius: 12px; padding: 7px 12px; color: #eceef2; min-width: 220px; }"
         lang_cb = QComboBox()
         lang_cb.setStyleSheet(css)
         lang_cb.addItem("繁體中文 (Traditional Chinese)", "zh-TW")
@@ -677,6 +638,9 @@ class AntigravitySettingsDialog(QDialog):
         if idx >= 0:
             lang_cb.setCurrentIndex(idx)
         lang_cb.currentIndexChanged.connect(lambda: (setattr(self.config, "ui_language", str(lang_cb.currentData())), self._save_now()))
+
+        sw_anim = AnimatedToggleSwitch(self.config.animations_enabled)
+        sw_anim.toggled.connect(lambda v: (setattr(self.config, "animations_enabled", v), self._save_now()))
 
         name_ed = QLineEdit(self.config.user_name)
         name_ed.setStyleSheet(css)
@@ -691,6 +655,7 @@ class AntigravitySettingsDialog(QDialog):
             self._group_card(
                 [
                     self._setting_row(self._t("language"), "Re-open Settings to refresh all labels", lang_cb),
+                    self._setting_row("UI Animations", "Smooth 60fps hover, click ripple, toggle, and transition effects", sw_anim),
                     self._setting_row(self._t("user_name"), "Displayed in the Settings sidebar profile card", name_ed),
                     self._setting_row(self._t("user_email"), "Subtitle shown in the profile card", email_ed),
                 ]
@@ -701,7 +666,7 @@ class AntigravitySettingsDialog(QDialog):
 
     def _build_voice_page(self) -> QWidget:
         w, col = self._page_shell(self._t("voice"), self._t("voice_sub"))
-        lbl = QLabel("Voice input & speech synthesis can be triggered from the composer microphone button.")
+        lbl = QLabel("Voice input can be triggered from the composer microphone button.")
         lbl.setStyleSheet("color: #8b919e; font-size: 13px;")
         col.addWidget(lbl)
         col.addStretch()
@@ -718,7 +683,7 @@ class AntigravitySettingsDialog(QDialog):
         widgets = []
         for title, key in rows:
             badge = QLabel(key)
-            badge.setStyleSheet("background-color: #24262c; border: 1px solid #353842; border-radius: 6px; padding: 4px 10px; font-family: Consolas, monospace; font-size: 12px;")
+            badge.setStyleSheet("background-color: #242730; border: 1px solid #353946; border-radius: 9px; padding: 5px 12px; font-family: Consolas, monospace; font-size: 12px;")
             widgets.append(self._setting_row(title, "", badge))
         col.addWidget(self._group_card(widgets))
         col.addStretch()
@@ -726,9 +691,9 @@ class AntigravitySettingsDialog(QDialog):
 
     def _build_notifications_page(self) -> QWidget:
         w, col = self._page_shell(self._t("notifications"), self._t("notifications_sub"))
-        sw_top = ToggleSwitch(self.config.always_on_top)
+        sw_top = AnimatedToggleSwitch(self.config.always_on_top)
         sw_top.toggled.connect(lambda v: (setattr(self.config, "always_on_top", v), self._save_now()))
-        col.addWidget(self._group_card([self._setting_row("Always On Top", "Keep Antigravity window above other apps", sw_top)]))
+        col.addWidget(self._group_card([self._setting_row("Always On Top", "Keep NONGRAVITY window above other apps", sw_top)]))
         col.addStretch()
         return w
 
@@ -737,21 +702,21 @@ class AntigravitySettingsDialog(QDialog):
         summary = self._telemetry_fn() if self._telemetry_fn else "No requests recorded in this session yet."
         lbl = QLabel(summary)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet("background-color: #18191c; border: 1px solid #26282e; border-radius: 10px; padding: 18px; font-family: Consolas, monospace; font-size: 13px; color: #93c5fd;")
+        lbl.setStyleSheet("background-color: #18191d; border: 1px solid #282b33; border-radius: 16px; padding: 20px; font-family: Consolas, monospace; font-size: 13px; color: #93c5fd;")
         col.addWidget(lbl)
         col.addStretch()
         return w
 
     def _build_permissions_page(self) -> QWidget:
         w, col = self._page_shell(self._t("permissions"), self._t("permissions_sub"))
-        css = "QComboBox { background-color: #131417; border: 1px solid #2e3138; border-radius: 7px; padding: 6px 10px; color: #eceef2; min-width: 200px; }"
+        css = "QComboBox { background-color: #131418; border: 1px solid #2e323c; border-radius: 12px; padding: 7px 12px; color: #eceef2; min-width: 200px; }"
         s_cb = QComboBox()
         s_cb.setStyleSheet(css)
         s_cb.addItems(["workspace_write", "full_access", "read_only"])
         s_cb.setCurrentText(self.config.sandbox_policy)
         s_cb.currentTextChanged.connect(lambda v: (setattr(self.config, "sandbox_policy", v), self._save_now()))
 
-        sw_writes = ToggleSwitch(self.config.confirm_file_writes)
+        sw_writes = AnimatedToggleSwitch(self.config.confirm_file_writes)
         sw_writes.toggled.connect(lambda v: (setattr(self.config, "confirm_file_writes", v), self._save_now()))
 
         col.addWidget(
@@ -776,9 +741,9 @@ class AntigravitySettingsDialog(QDialog):
     def _build_exec_env_page(self) -> QWidget:
         w, col = self._page_shell(self._t("exec_env"), self._t("exec_env_sub"))
         ws_edit = QLineEdit(self.config.workspace_dir)
-        ws_edit.setStyleSheet("QLineEdit { background-color: #131417; border: 1px solid #2e3138; border-radius: 7px; padding: 6px 10px; color: #eceef2; min-width: 260px; }")
-        browse_btn = QPushButton(self._t("browse"))
-        browse_btn.setStyleSheet("QPushButton { background-color: #24262c; color: #eceef2; border: 1px solid #343740; border-radius: 7px; padding: 6px 12px; }")
+        ws_edit.setStyleSheet("QLineEdit { background-color: #131418; border: 1px solid #2e323c; border-radius: 12px; padding: 7px 12px; color: #eceef2; min-width: 260px; }")
+        browse_btn = AnimatedButton(self._t("browse"), radius=12, bg="#252831", bg_hover="#313542", border="#363a47", fg="#eceef2")
+        browse_btn.setFixedHeight(34)
 
         def pick_dir() -> None:
             d = QFileDialog.getExistingDirectory(self, self._t("workspace_dir"), ws_edit.text() or "")
@@ -797,6 +762,31 @@ class AntigravitySettingsDialog(QDialog):
         wl.addWidget(ws_edit)
         wl.addWidget(browse_btn)
 
-        col.addWidget(self._group_card([self._setting_row(self._t("workspace_dir"), "Root directory for file, grep, and terminal tools", ws_ctrl)]))
+        diag_btn = AnimatedButton(self._t("export_diag"), radius=12, bg="#252831", bg_hover="#313542", border="#363a47", fg="#93c5fd", padding_x=16)
+        diag_btn.setFixedHeight(34)
+
+        def export_diag() -> None:
+            path, _ = QFileDialog.getSaveFileName(self, "Export Diagnostics", "nongravity_diagnostics.json", "JSON (*.json)")
+            if path:
+                safe_cfg = self.config.to_dict()
+                safe_cfg["api_key"] = "***redacted***" if safe_cfg.get("api_key") else ""
+                safe_cfg["api_profiles"] = {k: {**v, "api_key": "***" if v.get("api_key") else ""} for k, v in (safe_cfg.get("api_profiles") or {}).items()}
+                report = {
+                    "app": "NONGRAVITY",
+                    "telemetry": self._telemetry_fn() if self._telemetry_fn else "",
+                    "config": safe_cfg,
+                }
+                Path(path).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        diag_btn.clicked.connect(export_diag)
+
+        col.addWidget(
+            self._group_card(
+                [
+                    self._setting_row(self._t("workspace_dir"), "Root directory for file, grep, and terminal tools", ws_ctrl),
+                    self._setting_row(self._t("export_diag"), "Save a redacted JSON diagnostics snapshot", diag_btn),
+                ]
+            )
+        )
         col.addStretch()
         return w
