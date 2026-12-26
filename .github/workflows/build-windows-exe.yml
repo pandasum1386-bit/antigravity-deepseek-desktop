@@ -1,0 +1,38 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate Antigravity icon
+        run: python -m antigravity_app.icon_gen
+
+      - name: Build Antigravity.exe
+        run: pyinstaller --clean --noconfirm antigravity.spec
+
+      - name: Upload Antigravity.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Antigravity-Windows-EXE
+          path: dist/Antigravity.exe
